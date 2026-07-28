@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ava — AI Receptionist Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#191F2B;
+    --ink-2:#2B3648;
+    --ink-soft:#5B6779;
+    --paper:#E9E6DC;
+    --paper-raised:#F8F6F0;
+    --line:#D8D2C0;
+    --line-soft:#E4E0D2;
+    --ledger:#3B6357;
+    --ledger-deep:#2B4941;
+    --ledger-soft:#E1E9E3;
+    --amber:#AD7530;
+    --amber-soft:#F2E6D2;
+    --red:#A8402F;
+    --red-soft:#F0DDD7;
+    --gold:#9A7A3C;
+    --radius:2px;
+    --shadow:0 1px 2px rgba(25,31,43,.05), 0 6px 18px rgba(25,31,43,.05);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;color:var(--ink);font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(25,31,43,0.035) 1px, transparent 0);
+    background-size:22px 22px;
+  }
+  ::selection{background:var(--ledger);color:#fff;}
+  .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh;}
+
+  /* Sidebar */
+  .sidebar{
+    background:linear-gradient(180deg,#1A2130 0%,#161C28 100%);
+    color:#DCE0E6;padding:0;display:flex;flex-direction:column;position:relative;
+    border-right:1px solid #0E1219;
+  }
+  .sidebar::after{content:"";position:absolute;top:0;right:0;bottom:0;width:1px;background:linear-gradient(180deg,transparent,rgba(154,122,60,.35),transparent);}
+  .brand{padding:28px 22px 20px;border-bottom:1px solid #262F3F;margin-bottom:10px;display:flex;align-items:center;gap:12px;}
+  .seal{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--gold);display:flex;align-items:center;
+    justify-content:center;flex-shrink:0;color:var(--gold);font-family:'Newsreader',serif;font-style:italic;font-size:19px;
+    box-shadow:inset 0 0 0 1px rgba(154,122,60,.25);
+  }
+  .brand .word .mark{font-family:'Newsreader',serif;font-style:italic;font-weight:500;font-size:22px;color:#fff;line-height:1.1;}
+  .brand .word .sub{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:#7C8AA0;margin-top:3px;}
+  nav{display:flex;flex-direction:column;padding:8px 12px;gap:1px;}
+  nav button{
+    all:unset;cursor:pointer;padding:11px 13px;border-radius:var(--radius);
+    font-size:12.5px;letter-spacing:.02em;color:#9AA5B5;display:flex;align-items:center;gap:11px;
+    transition:background .12s, color .12s;
+  }
+  nav button .num{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#4A5568;width:16px;transition:color .12s;}
+  nav button:hover{background:#212939;color:#EDEFF3;}
+  nav button.active{background:var(--ledger-deep);color:#fff;box-shadow:inset 2px 0 0 var(--gold);}
+  nav button.active .num{color:#B9CFC7;}
+  .sidebar-foot{margin-top:auto;padding:18px 22px 22px;font-size:10.5px;line-height:1.6;color:#57647A;border-top:1px solid #262F3F;letter-spacing:.01em;}
+  .sidebar-foot b{color:#8A96A6;font-weight:500;}
+
+  /* Main */
+  main{padding:36px 42px 70px;max-width:1220px;}
+  .topline{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:26px;padding-bottom:16px;border-bottom:1px solid var(--line);position:relative;}
+  .topline::after{content:"";position:absolute;bottom:-2px;left:0;width:52px;height:2px;background:var(--gold);}
+  h1{font-family:'Newsreader',serif;font-weight:500;font-size:29px;margin:0;letter-spacing:-.01em;}
+  .topline .meta{font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;text-align:right;}
+
+  .grid{display:grid;gap:16px;}
+  .cols-6{grid-template-columns:repeat(6,1fr);}
+  .cols-3{grid-template-columns:repeat(3,1fr);}
+  .cols-2{grid-template-columns:1.15fr .85fr;align-items:start;}
+
+  .stat{
+    background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 17px 14px;position:relative;box-shadow:var(--shadow);overflow:hidden;
+  }
+  .stat::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--ledger);opacity:.55;}
+  .stat.warn::before{background:var(--red);opacity:.7;}
+  .stat .label{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);}
+  .stat .value{font-family:'Newsreader',serif;font-size:32px;margin-top:7px;line-height:1;letter-spacing:-.01em;}
+  .stat .delta{font-size:10.5px;color:var(--ledger);margin-top:6px;font-family:'IBM Plex Mono',monospace;}
+  .stat.warn .value{color:var(--red);}
+  .stat.warn .delta{color:var(--red);}
+
+  .panel{background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .panel h2{
+    font-family:'Newsreader',serif;font-weight:500;font-size:16.5px;margin:0;padding:15px 20px;
+    border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;
+    background:linear-gradient(180deg, rgba(59,99,87,.035), transparent);
+  }
+  .panel h2 span{font-size:10.5px;color:var(--ink-soft);font-weight:400;font-family:'IBM Plex Mono',monospace;letter-spacing:.02em;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);padding:10px 20px;border-bottom:1px solid var(--line);font-weight:500;}
+  td{padding:13px 20px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr.row-click{cursor:pointer;transition:background .1s;}
+  tr.row-click:hover{background:var(--ledger-soft);}
+  tr.row-click:hover .stampname{color:var(--ledger-deep);}
+  .mono{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-soft);}
+  .stampname{font-weight:500;}
+
+  /* Stamp-style status badge */
+  .stamp{
+    display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 8px;border-radius:20px;
+    font-size:10px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;border:1px solid transparent;
+  }
+  .stamp::before{content:"";width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .stamp.ok{background:var(--ledger-soft);color:var(--ledger-deep);border-color:rgba(59,99,87,.25);}
+  .stamp.ok::before{background:var(--ledger);}
+  .stamp.warn{background:var(--amber-soft);color:#8A5A21;border-color:rgba(173,117,48,.3);}
+  .stamp.warn::before{background:var(--amber);}
+  .stamp.high{background:var(--red-soft);color:#8A3324;border-color:rgba(168,64,47,.3);}
+  .stamp.high::before{background:var(--red);}
+  .stamp.neutral{background:#E7E4D8;color:var(--ink-soft);border-color:var(--line);}
+  .stamp.neutral::before{background:#9A9385;}
+
+  .section-gap{margin-top:22px;}
+
+  /* Call Details */
+  .transcript{max-height:360px;overflow-y:auto;padding:18px 20px;font-size:13px;line-height:1.65;}
+  .msg{margin-bottom:13px;padding-left:14px;border-left:2px solid var(--line-soft);}
+  .msg .who{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:3px;}
+  .msg.ava{border-left-color:var(--ledger);}
+  .msg.ava .who{color:var(--ledger-deep);}
+  .msg.caller{border-left-color:var(--amber);}
+  .msg.caller .who{color:#8A5A21;}
+  .side-stack{display:flex;flex-direction:column;gap:16px;}
+  .field-row{display:flex;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--line-soft);font-size:12.5px;}
+  .field-row:last-child{border-bottom:none;}
+  .field-row .k{color:var(--ink-soft);}
+  .field-row .v{font-weight:500;text-align:right;}
+  .next-action{padding:18px 20px;font-size:13px;line-height:1.55;}
+  .next-action .tag{
+    display:inline-block;background:var(--ink);color:#F3E9D2;font-size:10px;letter-spacing:.03em;
+    padding:5px 11px;border-radius:2px;margin-bottom:10px;font-family:'IBM Plex Mono',monospace;
+  }
+
+  /* Intake form */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
+  .field input, .field select, .field textarea{
+    font-family:'IBM Plex Sans',sans-serif;font-size:13px;padding:10px 11px;border:1px solid var(--line);
+    border-radius:var(--radius);background:#fff;color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid var(--ledger);outline-offset:1px;border-color:var(--ledger);}
+  .form-actions{padding:15px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;background:rgba(59,99,87,.025);}
+  button.primary{all:unset;cursor:pointer;background:var(--ledger-deep);color:#F3EFE3;padding:10px 20px;border-radius:var(--radius);font-size:12.5px;letter-spacing:.02em;transition:background .12s;}
+  button.primary:hover{background:var(--ledger);}
+  button.ghost{all:unset;cursor:pointer;border:1px solid var(--line);padding:10px 20px;border-radius:var(--radius);font-size:12.5px;color:var(--ink-soft);transition:border-color .12s,color .12s;}
+  button.ghost:hover{border-color:var(--ink-soft);color:var(--ink);}
+  button.primary:focus-visible, button.ghost:focus-visible, nav button:focus-visible, .toggle:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+  /* Automation */
+  .rule{padding:15px 20px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;}
+  .rule:last-child{border-bottom:none;}
+  .rule .desc{font-size:13px;}
+  .rule .desc .name{font-weight:500;}
+  .rule .desc .sub{color:var(--ink-soft);font-size:11.5px;margin-top:3px;}
+  .toggle{width:36px;height:20px;border-radius:10px;background:var(--line);position:relative;cursor:pointer;flex-shrink:0;transition:background .15s;}
+  .toggle.on{background:var(--ledger);}
+  .toggle .dot{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+  .toggle.on .dot{left:18px;}
+
+  /* Settings */
+  .topic-list{padding:16px 20px;display:flex;flex-wrap:wrap;gap:9px;}
+  .chip{padding:6px 13px;border-radius:14px;font-size:11.5px;font-family:'IBM Plex Mono',monospace;border:1px solid transparent;}
+  .chip.allow{background:var(--ledger-soft);color:var(--ledger-deep);border-color:rgba(59,99,87,.2);}
+  .chip.restrict{background:var(--red-soft);color:#8A3324;border-color:rgba(168,64,47,.22);}
+
+  .helper{font-size:11.5px;color:var(--ink-soft);padding:0 20px 18px;line-height:1.55;}
+  .subtabs{display:flex;gap:6px;margin-bottom:18px;}
+  .subtabs button{all:unset;cursor:pointer;padding:8px 15px;font-size:12px;border:1px solid var(--line);border-radius:14px;color:var(--ink-soft);transition:all .12s;font-family:'IBM Plex Mono',monospace;}
+  .subtabs button.active{background:var(--ink);color:#F3E9D2;border-color:var(--ink);}
+  .subtabs button:hover:not(.active){border-color:var(--ink-soft);color:var(--ink);}
+
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{flex-direction:row;overflow-x:auto;padding-bottom:6px;}
+    nav{flex-direction:row;}
+    main{padding:22px 18px 50px;}
+    .cols-6{grid-template-columns:repeat(2,1fr);}
+    .cols-2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="seal">A</div>
+      <div class="word">
+        <div class="mark">Ava</div>
+        <div class="sub">Meridian Tax &amp; Advisory</div>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="sidebar-foot"><b>Virtual receptionist.</b><br>Administrative tasks only — never tax or financial advice.</div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+const screens = ["Dashboard","Call Details","Client Intake","Workflow Automation","AI Settings"];
+let active = 0;
+let selectedCall = 0;
+
+const calls = [
+  {id:"CL-0417", name:"Priya Nandakumar", status:"New Client", intent:"Individual tax prep — TY2025", time:"9:14 AM", badge:"ok",
+   transcript:[
+    ["ava","Thank you for calling Meridian Tax & Advisory. My name is Ava, your virtual assistant. How may I help you today?"],
+    ["caller","Hi, I need someone to do my taxes this year, I just moved here."],
+    ["ava","Happy to help. Have you worked with Meridian before?"],
+    ["caller","No, first time."],
+    ["ava","Got it. Can I get your full name and best phone number?"],
+    ["caller","Priya Nandakumar, 555-0117."],
+    ["ava","Thank you. Is this for individual or business taxes, and which tax year?"],
+    ["caller","Individual, 2025."],
+    ["ava","Perfect — I'll set you up in our New Client queue. Would you like to schedule a consultation now, or wait for a callback within one business day?"],
+    ["caller","Let's schedule now."]
+   ],
+   fields:{Name:"Priya Nandakumar",Phone:"555-0117",Email:"— pending —","New/Existing":"New","Service":"Individual Tax Prep","Tax Year":"2025",Verification:"Not applicable"},
+   next:"Schedule Consultation", nextDetail:"Offer 3 open slots this week, confirm, sync to calendar, send confirmation email/SMS."},
+  {id:"CL-0418", name:"Marcus Webb", status:"Existing", intent:"Return status — TY2024", time:"9:41 AM", badge:"neutral",
+   transcript:[
+    ["ava","Thank you for calling Meridian Tax & Advisory. My name is Ava. How may I help you today?"],
+    ["caller","I'm checking on my 2024 return, it's been a few weeks."],
+    ["ava","I can look that up. Can you confirm your name and the phone or email on file?"],
+    ["caller","Marcus Webb, marcus.webb@email.com."],
+    ["ava","Thanks, Marcus — verified. Your 2024 individual return is currently with your reviewer for final sign-off."],
+    ["caller","Any idea what the refund looks like?"],
+    ["ava","I'm not able to share figures or outcomes — that comes from your preparer once the return is finalized. Would you like me to have them call you once it's ready?"],
+    ["caller","Sure, that works."]
+   ],
+   fields:{Name:"Marcus Webb",Phone:"On file",Email:"marcus.webb@email.com","New/Existing":"Existing",Service:"Return Status Check","Tax Year":"2024",Verification:"Passed — email match"},
+   next:"Log Callback Request", nextDetail:"Notify assigned preparer to call once return is finalized. No figures disclosed."},
+  {id:"CL-0419", name:"Unknown Caller", status:"Escalation", intent:"IRS notice received", time:"10:02 AM", badge:"high",
+   transcript:[
+    ["ava","Thank you for calling Meridian Tax & Advisory. My name is Ava. How may I help you today?"],
+    ["caller","I just got a letter from the IRS and I'm freaking out, I don't know what it means."],
+    ["ava","I understand this is stressful. I'm going to connect you with someone who can help directly — I just need a name and best number."],
+    ["caller","David Chen, 555-0193."],
+    ["ava","Thank you, David. I've flagged this as high priority. Someone from our team will call you within two hours. Is there anything urgent I should note for them?"],
+    ["caller","The letter says something about a deadline in ten days."],
+    ["ava","Noted — I've marked this time-sensitive so it's prioritized."]
+   ],
+   fields:{Name:"David Chen",Phone:"555-0193",Email:"— pending —","New/Existing":"Existing",Service:"CPA Escalation","Tax Year":"—",Verification:"Not attempted — urgent routing"},
+   next:"Escalate — High Priority", nextDetail:"SMS + CRM alert to assigned CPA. Callback SLA: 2 hours. Deadline mentioned by caller (10 days) flagged in note."},
+  {id:"CL-0420", name:"Renata Ibarra", status:"Admin", intent:"Document upload help", time:"10:35 AM", badge:"warn",
+   transcript:[
+    ["ava","Thank you for calling Meridian Tax & Advisory. My name is Ava. How may I help you today?"],
+    ["caller","I can't log into the portal to upload my W-2."],
+    ["ava","Sorry about that — can I get your name and email on file so I can check the account?"],
+    ["caller","Renata Ibarra, r.ibarra@email.com."],
+    ["ava","Thanks. I'll send a password reset link to that email now, and I'm flagging this for our support team in case the reset doesn't resolve it."],
+    ["caller","Okay, thank you."]
+   ],
+   fields:{Name:"Renata Ibarra",Phone:"— pending —",Email:"r.ibarra@email.com","New/Existing":"Existing",Service:"Portal / Upload Support",'Tax Year':"2025",Verification:"Passed — email match"},
+   next:"Route to Admin Support", nextDetail:"Password reset triggered. Ticket opened in case of recurring access issue."}
+];
+
+function renderNav(){
+  const nav = document.getElementById('nav');
+  nav.innerHTML = screens.map((s,i)=>
+    `<button class="${i===active?'active':''}" onclick="setActive(${i})"><span class="num">0${i+1}</span>${s}</button>`
+  ).join('');
+}
+function setActive(i){ active=i; renderNav(); renderMain(); }
+
+function stampLabel(b){
+  return b==='high'?'Escalated':b==='warn'?'In Progress':b==='ok'?'New Lead':'Resolved';
+}
+
+function renderDashboard(){
+  return `
+  <div class="topline"><h1>Front Desk — Today</h1><div class="meta">WED JUL 29 · MERIDIAN TAX &amp; ADVISORY</div></div>
+  <div class="grid cols-6">
+    <div class="stat"><div class="label">Incoming Calls</div><div class="value">47</div><div class="delta">+12% vs. avg</div></div>
+    <div class="stat"><div class="label">Active Now</div><div class="value">3</div><div class="delta">live</div></div>
+    <div class="stat"><div class="label">Missed</div><div class="value">1</div><div class="delta">2.1% of total</div></div>
+    <div class="stat"><div class="label">Leads Captured</div><div class="value">9</div><div class="delta">+3 today</div></div>
+    <div class="stat"><div class="label">Appointments</div><div class="value">14</div><div class="delta">booked today</div></div>
+    <div class="stat warn"><div class="label">Escalations</div><div class="value">2</div><div class="delta">needs review</div></div>
+  </div>
+  <div class="panel section-gap">
+    <h2>Recent Calls <span>click a row to open call detail</span></h2>
+    <table>
+      <thead><tr><th>ID</th><th>Caller</th><th>Type</th><th>Intent</th><th>Time</th><th>Status</th></tr></thead>
+      <tbody>
+        ${calls.map((c,i)=>`
+        <tr class="row-click" onclick="openCall(${i})">
+          <td class="mono">${c.id}</td>
+          <td class="stampname">${c.name}</td>
+          <td>${c.status}</td>
+          <td>${c.intent}</td>
+          <td class="mono">${c.time}</td>
+          <td><span class="stamp ${c.badge}">${stampLabel(c.badge)}</span></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function openCall(i){ selectedCall=i; active=1; renderNav(); renderMain(); }
+
+function renderCallDetails(){
+  const c = calls[selectedCall];
+  return `
+  <div class="topline"><h1>Call Detail — ${c.id}</h1><div class="meta">${c.name.toUpperCase()} · ${c.time}</div></div>
+  <div class="subtabs">
+    ${calls.map((cc,i)=>`<button class="${i===selectedCall?'active':''}" onclick="selectedCall=${i};renderMain();">${cc.id}</button>`).join('')}
+  </div>
+  <div class="grid cols-2">
+    <div class="panel">
+      <h2>Transcript</h2>
+      <div class="transcript">
+        ${c.transcript.map(([who,text])=>`
+          <div class="msg ${who}"><div class="who">${who==='ava'?'Ava':'Caller'}</div>${text}</div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="side-stack">
+      <div class="panel">
+        <h2>Caller Information</h2>
+        ${Object.entries(c.fields).map(([k,v])=>`<div class="field-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}
+      </div>
+      <div class="panel">
+        <h2>AI Summary &amp; Next Action</h2>
+        <div class="next-action">
+          <div class="tag">${c.next}</div>
+          <div>${c.nextDetail}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderIntake(){
+  return `
+  <div class="topline"><h1>Client Intake</h1><div class="meta">NEW RECORD</div></div>
+  <div class="panel">
+    <h2>Intake Form</h2>
+    <div class="form-grid">
+      <div class="field"><label>Full Name</label><input placeholder="Jane Alvarez"></div>
+      <div class="field"><label>Phone Number</label><input placeholder="(555) 000-0000"></div>
+      <div class="field"><label>Email</label><input placeholder="jane@email.com"></div>
+      <div class="field"><label>Client Status</label><select><option>New</option><option>Existing</option></select></div>
+      <div class="field"><label>Service Required</label><select><option>Individual Tax Prep</option><option>Business Tax Prep</option><option>Bookkeeping</option><option>Payroll</option><option>Audit Support</option><option>Other</option></select></div>
+      <div class="field"><label>Tax Year</label><input placeholder="2025"></div>
+      <div class="field full"><label>Notes</label><textarea rows="3" placeholder="Anything relevant collected during the call..."></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button class="ghost">Discard</button>
+      <button class="primary">Save to CRM</button>
+    </div>
+  </div>`;
+}
+
+function renderAutomation(){
+  const rules = [
+    ["Call routing by assigned preparer","Existing clients route directly to their assigned staff member's queue.",true],
+    ["New client round-robin","Unassigned new-client leads distribute evenly across intake staff.",true],
+    ["Auto-schedule consultations","Ava books directly from live calendar availability without staff confirmation.",true],
+    ["CRM sync","Every call automatically logs a structured summary to the CRM.",true],
+    ["Follow-up reminders","Signature and document reminders sent 48 hours after first request if incomplete.",true],
+    ["Escalation SMS alerts","High-priority calls trigger an immediate SMS to the assigned CPA or partner.",true],
+    ["After-hours voicemail-to-ticket","Calls outside business hours are transcribed and queued for next-day review.",false],
+  ];
+  return `
+  <div class="topline"><h1>Workflow Automation</h1><div class="meta">7 RULES · 6 ACTIVE</div></div>
+  <div class="panel">
+    <h2>Automation Rules</h2>
+    ${rules.map(([name,sub,on])=>`
+      <div class="rule">
+        <div class="desc"><div class="name">${name}</div><div class="sub">${sub}</div></div>
+        <div class="toggle ${on?'on':''}" tabindex="0" onclick="this.classList.toggle('on')" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();this.classList.toggle('on')}"><div class="dot"></div></div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function renderSettings(){
+  return `
+  <div class="topline"><h1>AI Settings</h1><div class="meta">SCOPE &amp; ESCALATION RULES</div></div>
+  <div class="panel">
+    <h2>Allowed Responses</h2>
+    <div class="topic-list">
+      ${["Return status (stage only)","Appointment scheduling","Document upload guidance","Signature reminders","Office hours & location","Published fee ranges","General intake questions"].map(t=>`<span class="chip allow">${t}</span>`).join('')}
+    </div>
+    <div class="helper">Ava may answer these without staff review.</div>
+  </div>
+  <div class="panel section-gap">
+    <h2>Restricted Topics</h2>
+    <div class="topic-list">
+      ${["Tax advice or strategy","Refund / balance figures","Legal interpretation","Audit representation","Fee negotiation","Return outcomes or findings"].map(t=>`<span class="chip restrict">${t}</span>`).join('')}
+    </div>
+    <div class="helper">Any question touching these topics is escalated automatically, regardless of how it's phrased.</div>
+  </div>
+  <div class="panel section-gap">
+    <h2>Escalation Triggers</h2>
+    <div class="topic-list">
+      ${["IRS notice mentioned","Legal action mentioned","Caller distress","Explicit advice request","Named CPA requested","Penalty / deadline risk"].map(t=>`<span class="chip restrict">${t}</span>`).join('')}
+    </div>
+    <div class="helper">Escalation SLA: callback within 2 business hours, notified via SMS + CRM flag.</div>
+  </div>`;
+}
+
+function renderMain(){
+  const main = document.getElementById('main');
+  if(active===0) main.innerHTML = renderDashboard();
+  else if(active===1) main.innerHTML = renderCallDetails();
+  else if(active===2) main.innerHTML = renderIntake();
+  else if(active===3) main.innerHTML = renderAutomation();
+  else main.innerHTML = renderSettings();
+}
+
+renderNav();
+renderMain();
+</script>
+</body>
+</html>
